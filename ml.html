@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machine learning from scratch: Titanic</title>
+<meta name="claude:search" content="An interactive, step-by-step course that teaches machine learning from first principles using the Titanic passenger dataset. Learners read short explanations, fill in Python code by tapping tiles, play with live charts, and train a logistic regression model in the browser. Similar to Brilliant-style guided lessons or a Kaggle beginner tutorial.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1714);--ink:light-dark(#10201c,#e8f1ee);--mute:light-dark(#53635f,#9fb3ad);
+--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#0a7a55,#5fd3a3);
+--card:light-dark(#f4f8f6,#13231f);--line:light-dark(#d7e2de,#25403a);--code:light-dark(#0f2a25,#06110e);
+--tile:light-dark(#ffffff,#1b302b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+header{background:var(--g);color:#fff;padding:18px 16px 0}
+.wrap{max-width:1000px;margin:0 auto}
+header h1{font-size:clamp(24px,4vw,36px);color:#fff}
+header p{margin:0 0 12px;color:var(--lime);max-width:60ch}
+.lessons{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin}
+.lessons button{flex:none;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:rgba(255,255,255,.1);color:#fff;font-weight:500;font-size:14px}
+.lessons button.on{background:var(--lime);color:var(--g)}
+.lessons button.done::after{content:" ✓"}
+.bar{height:6px;background:rgba(255,255,255,.15)}
+.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+main{max-width:760px;margin:0 auto;padding:24px 16px 120px}
+.kicker{color:var(--mute);font-size:14px;margin-bottom:6px}
+main h2{font-size:clamp(28px,4.5vw,40px)}
+main p,main li{max-width:68ch}
+.note{background:var(--card);border-inline-start:4px solid var(--g);padding:12px 14px;border-radius:8px;margin:14px 0}
+:root[data-theme=dark] .note{border-color:var(--lime)}
+pre.code{background:var(--code);color:#e6f5c8;padding:14px 16px;border-radius:10px;font:15px/1.7 "JetBrains Mono",monospace;margin:14px 0}
+pre.code .c{color:#8fb3a8}
+code.i{font-family:"JetBrains Mono",monospace;background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+.ex{border:2px solid var(--line);border-radius:14px;padding:16px;margin:18px 0;background:var(--card)}
+.ex h3{font-size:19px}
+.ex pre.code{white-space:pre-wrap}
+.blank{display:inline-block;min-width:4.5em;min-height:1.6em;padding:0 8px;border:2px dashed #8fb3a8;border-radius:6px;background:transparent;color:#fff;font:inherit;vertical-align:baseline;line-height:1.4}
+.blank.sel{border-color:var(--coral);border-style:solid}
+.blank.filled{border-style:solid;background:#1f4a40}
+.blank.right{border-color:#5fd3a3;background:#145c46}
+.blank.wrong{border-color:var(--coral);background:#5a2620}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tile{border:2px solid var(--line);background:var(--tile);color:var(--ink);border-radius:10px;padding:8px 14px;min-height:44px;font:15px "JetBrains Mono",monospace;box-shadow:0 2px 0 var(--line)}
+.tile:hover{border-color:var(--g)}
+.tile[disabled]{opacity:.3;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600;background:var(--g);color:#fff}
+:root[data-theme=dark] .btn{background:var(--lime);color:var(--g)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.4;cursor:default}
+.fb{margin-top:10px;font-weight:500}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--coral)}
+.choices{display:grid;gap:8px;margin:12px 0}
+.choice{text-align:start;border:2px solid var(--line);background:var(--tile);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px}
+.choice.right{border-color:var(--ok)}.choice.wrong{border-color:var(--coral)}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{font-weight:600}
+.hb{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.hb .t{background:var(--card);border-radius:6px;height:26px;overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--g);transition:width .4s}
+:root[data-theme=dark] .hb .t i{background:#5fd3a3}
+.hb .t i.m{background:var(--coral)}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(9px,1fr));gap:3px;margin:16px 0}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--line);transition:background .4s}
+.dots i.s{background:var(--g)}:root[data-theme=dark] .dots i.s{background:#5fd3a3}
+.dots i.d{background:var(--coral)}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mute)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.ctl{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:8px 0}
+input[type=range]{width:100%;height:32px;accent-color:var(--coral)}
+select{font:16px Inter,sans-serif;padding:8px;border-radius:8px;border:2px solid var(--line);background:var(--tile);color:var(--ink);min-height:44px}
+.big{font:700 clamp(36px,6vw,56px)/1 "Inter Tight",sans-serif;color:var(--g)}
+:root[data-theme=dark] .big{color:var(--lime)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stats div{background:var(--card);border-radius:10px;padding:12px}
+.stats span{display:block;color:var(--mute);font-size:14px}
+.stats b{font:700 28px "Inter Tight",sans-serif}
+svg{display:block;width:100%}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;max-width:420px;font-size:14px;text-align:center}
+.cm div{padding:12px 6px;border-radius:8px;background:var(--card)}
+.cm .h{background:none;color:var(--mute)}
+.cm .ok{background:light-dark(#d5efe4,#173d31)}.cm .no{background:light-dark(#ffe0da,#4a221d)}
+.cm b{display:block;font:700 24px "Inter Tight",sans-serif}
+nav.foot{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px}
+nav.foot .wrap{max-width:760px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+nav.foot span{color:var(--mute);font-size:14px}
+.src{color:var(--mute);font-size:13px;margin-top:40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Machine learning from scratch</h1>
+<p>Predict who survived the Titanic. You will load real passenger data, explore it, clean it, and build and train a model yourself.</p>
+<div class="lessons" id="lessons"></div>
+</div></header>
+<div class="bar"><i id="prog" style="width:0"></i></div>
+<main id="main"><p>Loading the passenger list…</p></main>
+<nav class="foot"><div class="wrap">
+<button class="btn ghost" id="back">Back</button>
+<span id="pos"></span>
+<button class="btn" id="next">Continue</button>
+</div></nav>
+
+<script>
+{
+// ---------- data ----------
+let D=[]; // parsed rows
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseCSV(t){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){row.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);f='';if(row.length>1)out.push(row);row=[]}
+    else f+=c}
+  if(f||row.length){row.push(f);out.push(row)}
+  const h=out.shift();return out.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
+}
+let RAW='';
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const median=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const pct=x=>(x*100).toFixed(1)+'%';
+
+// ---------- model ----------
+const FEATS=['Pclass','Sex','Age','SibSp','Parch','Fare'];
+let M=null; // {X,y,trainIdx,testIdx,mu,sd,w,b,losses,ageMed}
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+function prep(){
+  if(M)return M;
+  const ages=D.filter(r=>r.Age!=='').map(r=>+r.Age);const ageMed=median(ages);
+  const raw=D.map(r=>[+r.Pclass,r.Sex=='female'?1:0,r.Age===''?ageMed:+r.Age,+r.SibSp,+r.Parch,Math.log1p(+r.Fare)]);
+  const y=D.map(r=>+r.Survived);
+  const idx=D.map((_,i)=>i),R=rng(42);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const cut=Math.round(idx.length*.8),trainIdx=idx.slice(0,cut),testIdx=idx.slice(cut);
+  const mu=FEATS.map((_,k)=>mean(trainIdx.map(i=>raw[i][k])));
+  const sd=FEATS.map((_,k)=>Math.sqrt(mean(trainIdx.map(i=>(raw[i][k]-mu[k])**2)))||1);
+  const X=raw.map(r=>r.map((v,k)=>(v-mu[k])/sd[k]));
+  M={X,y,trainIdx,testIdx,mu,sd,w:FEATS.map(()=>0),b:0,losses:[],ageMed,epochs:0};
+  return M;
+}
+const sig=z=>1/(1+Math.exp(-z));
+const prob=(x,w,b)=>sig(b+x.reduce((s,v,k)=>s+v*w[k],0));
+function lossOn(ids){const m=M;return -mean(ids.map(i=>{const p=Math.min(Math.max(prob(m.X[i],m.w,m.b),1e-9),1-1e-9);return m.y[i]?Math.log(p):Math.log(1-p)}))}
+function step(lr){const m=M,n=m.trainIdx.length,g=m.w.map(()=>0);let gb=0;
+  for(const i of m.trainIdx){const e=prob(m.X[i],m.w,m.b)-m.y[i];gb+=e;m.X[i].forEach((v,k)=>g[k]+=e*v)}
+  m.w=m.w.map((w,k)=>w-lr*g[k]/n);m.b-=lr*gb/n;m.epochs++;m.losses.push(lossOn(m.trainIdx))}
+function trainAll(){prep();while(M.epochs<300)step(.5)}
+function evalOn(ids){let tp=0,tn=0,fp=0,fn=0;for(const i of ids){const p=prob(M.X[i],M.w,M.b)>=.5?1:0,y=M.y[i];if(p&&y)tp++;else if(!p&&!y)tn++;else if(p)fp++;else fn++}return{tp,tn,fp,fn,acc:(tp+tn)/ids.length}}
+
+// ---------- course content ----------
+// Exercise code uses {0},{1}… for blanks.
+const L=[
+{name:'The problem',steps:[
+{title:'Who survived the Titanic?',html:`<p>In April 1912 the Titanic sank. Of the 891 passengers in our dataset, some survived and some did not. Each dot below is one real passenger.</p><div id="w-dots"></div><p>Machine learning is about finding patterns in examples like these, so that a computer can make a good guess about a <em>new</em> example it has never seen. Our question: <strong>given what we know about a passenger, can we predict whether they survived?</strong></p>`,widget:'dots'},
+{title:'Learning from examples',html:`<p>Think about how you would guess. You might reason: "women and children were put on lifeboats first, so a young woman probably survived". That is a <em>rule</em> you came up with from knowledge.</p><p>Machine learning flips this around. Instead of writing rules by hand, we show the computer many examples where we already know the answer, and it works out the rule itself.</p><div class="note">Each passenger is described by <strong>features</strong> (age, sex, ticket class…) and has a <strong>label</strong> (survived: 1 or 0). The model learns to map features to the label.</div>`,
+ quiz:{q:'In our problem, which one is the label?',opts:['Passenger age','Whether the passenger survived','Ticket class','Passenger name'],a:1,why:'The label is the thing we want to predict. Everything else we know about the passenger is a possible feature.'}},
+]},
+{name:'Load the data',steps:[
+{title:'What a data file looks like',html:`<p>The passenger list lives in a file called <code class="i">titanic.csv</code>. CSV means <em>comma-separated values</em>: plain text, one passenger per line, with commas between the columns. The first line holds the column names. Here are the first few lines, exactly as they are stored:</p><pre class="code" id="w-raw"></pre><p>Reading this by eye is fine for 3 rows, but not for 891. We want it as a <strong>table</strong> that a program can search, count and calculate with.</p>`,widget:'raw'},
+{title:'Libraries: tools other people built',html:`<p>Python on its own does not know about tables. Instead of writing a table tool from scratch, we <strong>import a library</strong>: code someone else wrote and shared. The standard library for tables is called <strong>pandas</strong>.</p><pre class="code"><span class="c"># bring the pandas library into our program,
+# and give it the short nickname "pd"</span>
+import pandas as pd</pre><p>From now on, anything pandas offers is reached by typing <code class="i">pd.</code> followed by its name. The nickname <code class="i">pd</code> is just a convention, but almost everyone uses it.</p>`,
+ ex:{t:'Import pandas with its usual nickname.',code:'import {0} as {1}',ans:['pandas','pd'],tiles:['pandas','numpy','pd','np','csv','table'],hint:'The library for tables is pandas, and its nickname is two letters long.'}},
+{title:'Reading the file into a table',html:`<p>pandas has a function for each file type it can read. Their names all start with <code class="i">read_</code> followed by the format: <code class="i">read_excel</code> for spreadsheets, <code class="i">read_json</code> for JSON files, and so on.</p><p>A function is called with brackets, and what goes inside the brackets is its input. Here the input is the name of the file. The result is a table, which pandas calls a <strong>DataFrame</strong>. We store it in a variable named <code class="i">df</code> (short for DataFrame) using <code class="i">=</code>.</p><pre class="code"><span class="c"># variable = library.function(input)</span>
+df = pd.read_excel("prices.xlsx")   <span class="c"># an Excel example</span></pre>`,
+ ex:{t:'Complete the script to read the Titanic data.',code:'import pandas as pd\n\ndf = {0}.{1}("titanic.csv")',ans:['pd','read_csv'],tiles:['pd','pandas.csv','read_csv','read_xml','read_excel','open','np'],hint:'Use the nickname you gave pandas, and the read_ function that matches the file ending .csv.'}},
+{title:'Peek at the table',html:`<p>A DataFrame has its own built-in functions, called <strong>methods</strong>. You reach them with a dot after the variable. <code class="i">df.head()</code> shows the first 5 rows, and <code class="i">df.shape</code> tells you how many rows and columns there are.</p>`,
+ ex:{t:'Show the first rows of the table.',code:'df.{0}()',ans:['head'],tiles:['head','top','first5','print'],hint:'Think of the top of the table as its head.'},after:`<p>Running that gives:</p><div class="scroll" id="w-table"></div><p><code class="i">df.shape</code> → <code class="i" id="w-shape"></code>: 891 passengers, 12 columns.</p>`,widget:'table'},
+]},
+{name:'Explore',steps:[
+{title:'One column at a time',html:`<p>To look at one column, put its name in square brackets: <code class="i">df["Survived"]</code>. Survived is 1 for yes and 0 for no.</p><p>Here is a neat trick. If you take the <strong>average</strong> of a column of 0s and 1s, you get the fraction of 1s. Average of 1, 0, 0, 1 is 2 ÷ 4 = 0.5, so half survived.</p>`,
+ ex:{t:'Calculate the survival rate.',code:'df["{0}"].{1}()',ans:['Survived','mean'],tiles:['Survived','Name','mean','sum','count','max'],hint:'Pick the column that holds 0 or 1, then the method that gives the average.'},after:`<p>Result: <strong id="w-rate"></strong>. Only about 4 in 10 passengers survived.</p>`,widget:'rate'},
+{title:'A first baseline',html:`<p>Before building anything clever, ask: what is the simplest possible guess? If we predict <em>"nobody survived"</em> for every passenger, we are right for everyone who died.</p><div class="note">This is called a <strong>baseline</strong>. Any model we build has to beat it, or it is not worth anything.</div>`,
+ quiz:{q:'If 38.4% survived, how accurate is the guess "nobody survived"?',opts:['38.4%','50%','61.6%','100%'],a:2,why:'It is right for every passenger who died: 100% − 38.4% = 61.6%. Our model must beat 61.6%.'}},
+{title:'Compare groups',html:`<p>Now split passengers into groups and compare. <code class="i">groupby</code> gathers rows that share a value, then we take the mean survival in each group.</p><pre class="code"><span class="c"># survival rate for each ticket class</span>
+df.groupby("Pclass")["Survived"].mean()</pre><p>Pick a column to group by:</p><div class="row" id="w-grpbtn"></div><div id="w-grp"></div>`,widget:'groups',
+ ex:{t:'Write the code for survival rate by sex.',code:'df.{0}("{1}")["Survived"].{2}()',ans:['groupby','Sex','mean'],tiles:['groupby','sort_values','Sex','Name','mean','sum'],hint:'Group by the Sex column, then average Survived.'}},
+{title:'What did you notice?',html:`<p>Use the chart on the previous step if you need to.</p>`,
+ quiz:{q:'Which group had the highest survival rate?',opts:['Men','Women','Third class passengers','Passengers who embarked at Southampton (S)'],a:1,why:'About 74% of women survived compared to about 19% of men. Sex is going to be a very strong feature.'}},
+]},
+{name:'Clean the data',steps:[
+{title:'Missing values',html:`<p>Real data has gaps. Some passengers have no age recorded. pandas marks a gap as <code class="i">NaN</code> ("not a number"). Count the gaps in each column with <code class="i">df.isnull().sum()</code>:</p><div id="w-miss"></div><p>A model needs a number in every cell, so we must decide what to do with the gaps.</p>`,widget:'missing'},
+{title:'Fill the gaps',html:`<p>Two common choices:</p><ul><li><strong>Drop</strong> the column. Cabin is missing for 77% of passengers, so it carries little information. We drop it.</li><li><strong>Fill</strong> the gaps with a typical value. Age is missing for only 20%, and it matters, so we fill it with the <strong>median</strong> age (the middle value when sorted). The median is not pulled around by a few very old or very young passengers.</li></ul><pre class="code"><span class="c"># fillna = "fill NaN" with the value we give it</span>
+df["Embarked"] = df["Embarked"].fillna("S")</pre>`,
+ ex:{t:'Fill missing ages with the median age.',code:'df["Age"] = df["Age"].{0}(df["Age"].{1}())',ans:['fillna','median'],tiles:['fillna','dropna','isnull','median','max','sum'],hint:'The method that fills NaN, with the middle value of the Age column.'},after:`<p>The median age is <strong id="w-med"></strong> years, so every missing age becomes that.</p>`,widget:'median'},
+{title:'Turn words into numbers',html:`<p>A model only does arithmetic, so the text <code class="i">"male"</code> and <code class="i">"female"</code> has to become numbers. We use <code class="i">map</code> with a dictionary, which is a lookup table written in curly brackets: <code class="i">{"male": 0, "female": 1}</code> means "replace male with 0 and female with 1".</p>`,
+ ex:{t:'Convert the Sex column to numbers.',code:'df["Sex"] = df["Sex"].{0}({"male": {1}, "female": {2}})',ans:['map','0','1'],tiles:['map','split','sum','0','1','"m"'],hint:'Use the method that looks each value up in a dictionary. Male becomes 0, female 1.'}},
+{title:'Choose the features',html:`<p>Finally we pick the columns the model will use, and keep the label separate. By convention the features are called <code class="i">X</code> (capital, because it is a table) and the label <code class="i">y</code>.</p><pre class="code">features = ["Pclass", "Sex", "Age", "SibSp", "Parch", "Fare"]
+X = df[features]
+y = df["Survived"]</pre><p>SibSp counts siblings and spouses aboard, Parch counts parents and children. We leave out Name, Ticket and PassengerId: they are labels for people, not patterns.</p>`,
+ quiz:{q:'Why do we not use PassengerId as a feature?',opts:['It has missing values','It is just a row number, so it says nothing about survival','It is text','It is too large'],a:1,why:'PassengerId is a counter. A model could memorise it, but it would not help predict new passengers.'}},
+]},
+{name:'Build a model',steps:[
+{title:'A score for each passenger',html:`<p>Here is the simplest idea for a model. Give each feature a <strong>weight</strong> that says how much it pushes towards survival. Multiply, add up, and you get a <strong>score</strong> called <em>z</em>:</p><pre class="code">z = bias + w_sex × Sex + w_class × Pclass + …</pre><p>A positive weight means "more of this, more likely to survive". A negative weight means the opposite. The <strong>bias</strong> is a starting point before any feature is counted.</p><p>Try it by hand. Set weights for just two features and watch how many passengers you predict correctly (we predict "survived" when z is above 0):</p><div id="w-hand"></div>`,widget:'hand'},
+{title:'From score to probability',html:`<p>A score like 2.7 or −1.4 is hard to read. We would rather have a <strong>probability</strong> between 0 and 1. The <strong>sigmoid</strong> function squashes any number into that range:</p><pre class="code">sigmoid(z) = 1 / (1 + e<sup>−z</sup>)</pre><p>Big positive z gives close to 1, big negative z gives close to 0, and z = 0 gives exactly 0.5. Drag to see:</p><div id="w-sig"></div><div class="note">Weights + sigmoid together is called <strong>logistic regression</strong>, one of the most used models in the world.</div>`,widget:'sig'},
+{title:'Write the sigmoid',html:`<p>In Python, <code class="i">e<sup>x</sup></code> is written with the numpy library (nickname <code class="i">np</code>) as <code class="i">np.exp(x)</code>. We define our own function with <code class="i">def</code>, and <code class="i">return</code> hands back the answer.</p>`,
+ ex:{t:'Complete the sigmoid function.',code:'import numpy as np\n\ndef sigmoid(z):\n    return {0} / (1 + np.{1}({2}z))',ans:['1','exp','-'],tiles:['1','0','exp','log','sqrt','-','+'],hint:'Formula: 1 divided by (1 plus e to the power of minus z).'}},
+{title:'Predict for everyone at once',html:`<p>We can compute z for all passengers in one line. <code class="i">X @ w</code> multiplies every row of features by the weights and adds them up (the <code class="i">@</code> sign means matrix multiplication). Then sigmoid turns each score into a probability.</p>`,
+ ex:{t:'Compute survival probabilities for every passenger.',code:'z = X {0} w + b\np = {1}(z)',ans:['@','sigmoid'],tiles:['@','+','==','sigmoid','round','print'],hint:'Matrix-multiply features by weights, then squash with the function you just wrote.'}},
+]},
+{name:'Train it',steps:[
+{title:'Measuring how wrong we are',html:`<p>Tuning weights by hand was slow. To let the computer do it, we need one number that says <em>how wrong</em> the model is. This is the <strong>loss</strong>.</p><p>For each passenger, look at the probability the model gave to what <em>actually</em> happened. If a survivor got p = 0.9, good. If they got p = 0.05, very bad. Logistic regression uses <strong>log loss</strong>: −log(that probability), averaged over passengers. Confident wrong answers are punished hard.</p>`,
+ quiz:{q:'A passenger died (y = 0). Which prediction gives the smallest loss?',opts:['p = 0.95','p = 0.5','p = 0.1'],a:2,why:'For someone who died, the model should give a low survival probability. p = 0.1 means 90% confident they died, which was right.'}},
+{title:'Walking downhill',html:`<p>Picture the loss as a hilly landscape, where each position is a set of weights. We want the lowest valley. <strong>Gradient descent</strong> does this: at each step, work out which direction is uphill (the <strong>gradient</strong>), and take a small step the other way.</p><p>For logistic regression the gradient has a lovely simple form. The error for each passenger is just <code class="i">p − y</code>, and:</p><pre class="code">grad_w = X.T @ (p - y) / n     <span class="c"># average of error × feature</span>
+grad_b = (p - y).mean()</pre><p>The size of each step is the <strong>learning rate</strong>, <code class="i">lr</code>.</p>`,
+ ex:{t:'Update the weights by stepping downhill.',code:'w = w {0} lr * grad_w\nb = b {1} lr * grad_b',ans:['-','-'],tiles:['-','+','*','/'],hint:'The gradient points uphill. We want to go the opposite way.'}},
+{title:'A fair test',html:`<p>One trap: a model can do great on data it has seen and badly on new data, like a student who memorised the answers. So before training we hide 20% of passengers as a <strong>test set</strong>. The model learns only from the other 80% (the <strong>training set</strong>), and we judge it on the test set.</p><pre class="code">from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)</pre>`,
+ ex:{t:'Hold back 20% of passengers for testing.',code:'train_test_split(X, y, test_size={0})',ans:['0.2'],tiles:['0.2','20','2','0.8'],hint:'20% written as a fraction of 1.'}},
+{title:'Train your model',html:`<p>Here is the full training loop. Press Train to run it on the 712 training passengers, in your browser, with the code you just wrote.</p><pre class="code">w = np.zeros(6); b = 0; lr = 0.5
+for epoch in range(300):
+    p = sigmoid(X_train @ w + b)
+    grad_w = X_train.T @ (p - y_train) / len(y_train)
+    grad_b = (p - y_train).mean()
+    w = w - lr * grad_w
+    b = b - lr * grad_b</pre><div id="w-train"></div><p class="kicker">Features were rescaled to similar ranges first (age in years and fare in pounds are on very different scales), which helps gradient descent take even steps.</p>`,widget:'train'},
+]},
+{name:'Evaluate',steps:[
+{title:'Making yes or no predictions',html:`<p>The model gives probabilities. To get a yes or no, pick a <strong>threshold</strong>: if p is at least 0.5, predict survived.</p><p><strong>Accuracy</strong> is the fraction of predictions that match the truth. Comparing two columns with <code class="i">==</code> gives True or False for each row, and the mean of True/False is the fraction that are True, the same trick as before.</p>`,
+ ex:{t:'Turn probabilities into predictions and measure accuracy.',code:'preds = (p_test {0} 0.5).astype(int)\naccuracy = (preds {1} y_test).{2}()',ans:['>=','==','mean'],tiles:['>=','<','==','!=','mean','sum'],hint:'Predict 1 when p is at least 0.5. Accuracy is the average of "prediction equals truth".'}},
+{title:'How did we do?',html:`<div id="w-eval"></div>`,widget:'eval'},
+{title:'Would you have survived?',html:`<p>Describe a passenger and the model you trained gives its estimate.</p><div id="w-play"></div><p class="kicker">This is a pattern in historical data, not a judgment about any real person.</p>`,widget:'play'},
+{title:'You built it from scratch',html:`<p>You went from a raw text file to a trained model that beats the baseline. Here is the whole pipeline you wrote:</p><pre class="code">import pandas as pd, numpy as np
+
+df = pd.read_csv("titanic.csv")
+df["Age"] = df["Age"].fillna(df["Age"].median())
+df["Sex"] = df["Sex"].map({"male": 0, "female": 1})
+X = df[["Pclass","Sex","Age","SibSp","Parch","Fare"]].values
+y = df["Survived"].values
+X = (X - X.mean(0)) / X.std(0)
+
+def sigmoid(z): return 1 / (1 + np.exp(-z))
+
+w, b, lr = np.zeros(X.shape[1]), 0.0, 0.5
+for _ in range(300):
+    p = sigmoid(X @ w + b)
+    w = w - lr * X.T @ (p - y) / len(y)
+    b = b - lr * (p - y).mean()</pre><div class="row"><button class="btn ghost" id="copy">Copy code</button><span id="copied" class="kicker"></span></div><p>Next ideas to explore: new features from names (Mr, Mrs, Master), trying a decision tree, and checking which mistakes the model makes most.</p>`},
+]},
+];
+const STEPS=L.flatMap((l,li)=>l.steps.map((s,si)=>({...s,li,si})));
+
+// ---------- state ----------
+let S={i:0,solved:{}};
+try{const s=JSON.parse(localStorage.getItem('mlt')||'null');if(s)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem('mlt',JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+
+const $=id=>document.getElementById(id);
+const main=$('main');
+
+function needsWork(st){return (st.ex||st.quiz)&&!S.solved[STEPS.indexOf(st)]}
+function renderNav(){
+  $('lessons').innerHTML=L.map((l,li)=>{const steps=STEPS.filter(s=>s.li==li);const done=steps.every(s=>!(s.ex||s.quiz)||S.solved[STEPS.indexOf(s)]);
+    return `<button data-l="${li}" class="${STEPS[S.i].li==li?'on':''} ${done&&steps.some(s=>s.ex||s.quiz)?'done':''}">${li+1}. ${esc(l.name)}</button>`}).join('');
+  $('prog').style.width=(S.i/(STEPS.length-1)*100)+'%';
+  const st=STEPS[S.i];$('pos').textContent=`Lesson ${st.li+1} · step ${st.si+1} of ${L[st.li].steps.length}`;
+  $('back').disabled=S.i==0;
+  $('next').textContent=S.i==STEPS.length-1?'Finished':(needsWork(st)?'Answer to continue':'Continue');
+  $('next').disabled=S.i==STEPS.length-1||needsWork(st);
+  document.querySelector('.lessons .on')?.scrollIntoView({inline:'nearest',block:'nearest'});
+}
+function go(i){S.i=Math.max(0,Math.min(STEPS.length-1,i));save();render();scrollTo({top:0})}
+$('back').onclick=()=>go(S.i-1);
+$('next').onclick=()=>go(S.i+1);
+$('lessons').onclick=e=>{const b=e.target.closest('button');if(b)go(STEPS.findIndex(s=>s.li==+b.dataset.l))};
+addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key=='ArrowRight'&&!$('next').disabled)go(S.i+1);if(e.key=='ArrowLeft'&&S.i>0)go(S.i-1)});
+
+let OBS=[];const observe=(el,f)=>{const ro=new ResizeObserver(f);ro.observe(el);OBS.push(ro)};
+function render(){
+  OBS.forEach(o=>o.disconnect());OBS=[];clearInterval(window.__tt);
+  const st=STEPS[S.i],k=S.i;
+  let h=`<div class="kicker">Lesson ${st.li+1}: ${esc(L[st.li].name)}</div><h2>${st.title}</h2>${st.html}`;
+  if(st.ex)h+=`<div class="ex" id="ex"></div>`;
+  if(st.quiz)h+=`<div class="ex"><h3>${st.quiz.q}</h3><div class="choices" id="qz">${st.quiz.opts.map((o,i)=>`<button class="choice" data-i="${i}">${o}</button>`).join('')}</div><div class="fb" id="qfb"></div></div>`;
+  if(st.after)h+=`<div id="after" ${S.solved[k]?'':'hidden'}>${st.after}</div>`;
+  h+=`<p class="src">Data: the Titanic training set from Kaggle, 891 passengers.</p>`;
+  main.innerHTML=h;
+  if(st.ex)mountEx(st.ex,k);
+  if(st.quiz)mountQuiz(st.quiz,k);
+  if(st.widget)W[st.widget]?.();
+  if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(main.querySelector('pre.code').textContent);$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy blocked, select the code instead'}};
+  renderNav();
+}
+function solved(k){S.solved[k]=1;save();const a=$('after');if(a){a.hidden=false;const st=STEPS[k];if(st.widget)W[st.widget]?.()}renderNav()}
+
+// ---------- tile exercise ----------
+function mountEx(ex,k){
+  const box=$('ex');const n=ex.ans.length;
+  let fill=S.solved[k]?ex.ans.map(a=>ex.tiles.indexOf(a)):Array(n).fill(null),sel=0,tries=0;
+  // tiles may repeat in answers (e.g. "-" twice), so tile buttons are reusable when the same text is needed twice
+  const draw=(state)=>{
+    const parts=esc(ex.code).split(/\{(\d)\}/);
+    const code=parts.map((p,i)=>i%2?`<button class="blank ${fill[p]!=null?'filled':''} ${sel==+p&&!S.solved[k]?'sel':''} ${state?.[p]||''}" data-b="${p}" aria-label="blank ${+p+1}">${fill[p]!=null?esc(ex.tiles[fill[p]]):'&nbsp;'}</button>`:p).join('');
+    const used=fill.filter(x=>x!=null);
+    box.innerHTML=`<h3>${S.solved[k]?'Solved: ':''}${ex.t}</h3><pre class="code">${code}</pre>
+    ${S.solved[k]?'':`<p class="kicker">Tap a tile to drop it in the highlighted blank. Tap a filled blank to clear it.</p><div class="tiles">${ex.tiles.map((t,i)=>`<button class="tile" data-t="${i}" ${used.includes(i)&&ex.ans.filter(a=>a==t).length<=used.filter(u=>u==i).length?'disabled':''}>${esc(t)}</button>`).join('')}</div>
+    <div class="row"><button class="btn" id="chk" ${fill.includes(null)?'disabled':''}>Check</button><button class="btn ghost" id="hint">Hint</button>${tries>=2?'<button class="btn ghost" id="show">Show answer</button>':''}</div>`}<div class="fb" id="fb"></div>`;
+  };
+  draw();
+  box.onclick=e=>{
+    if(S.solved[k])return;
+    const b=e.target.closest('[data-b]'),t=e.target.closest('[data-t]');
+    if(b){const p=+b.dataset.b;if(fill[p]!=null){fill[p]=null}sel=p;draw()}
+    else if(t){fill[sel]=+t.dataset.t;const nx=fill.findIndex(x=>x==null);sel=nx<0?sel:nx;draw()}
+    else if(e.target.id=='hint'){$('fb').className='fb';$('fb').textContent='Hint: '+ex.hint}
+    else if(e.target.id=='show'){fill=ex.ans.map(a=>ex.tiles.indexOf(a));finish('Here is the answer. Read through it before moving on.')}
+    else if(e.target.id=='chk'){
+      const st=fill.map((f,i)=>ex.tiles[f]==ex.ans[i]?'right':'wrong');
+      if(st.every(s=>s=='right'))finish('Correct!');
+      else{tries++;draw(st);$('fb').className='fb bad';$('fb').textContent=`${st.filter(s=>s=='wrong').length} blank(s) not right yet. Tap a red blank to clear it and try again.`+(tries>=2?' You can also reveal the answer.':'')}
+    }
+  };
+  function finish(msg){S.solved[k]=1;draw(fill.map(()=> 'right'));$('fb').className='fb good';$('fb').textContent=msg;solved(k)}
+}
+function mountQuiz(q,k){
+  const box=$('qz');
+  const mark=()=>{box.querySelectorAll('.choice')[q.a].classList.add('right');$('qfb').className='fb good';$('qfb').textContent=q.why};
+  if(S.solved[k])mark();
+  box.onclick=e=>{const b=e.target.closest('.choice');if(!b||S.solved[k])return;
+    if(+b.dataset.i==q.a){mark();solved(k)}else{b.classList.add('wrong');$('qfb').className='fb bad';$('qfb').textContent='Not quite. Have another go.'}};
+}
+
+// ---------- widgets ----------
+const W={
+dots(){
+  const el=$('w-dots');let shown=false;
+  el.innerHTML=`<div class="dots" id="dg">${D.map(()=>'<i></i>').join('')}</div><div class="row"><button class="btn" id="rev">Reveal who survived</button><div class="legend"><span><b style="background:var(--g)"></b>survived</span><span><b style="background:var(--coral)"></b>did not survive</span></div></div>`;
+  $('rev').onclick=()=>{shown=!shown;[...$('dg').children].forEach((d,i)=>d.className=shown?(D[i].Survived=='1'?'s':'d'):'');$('rev').textContent=shown?'Hide':'Reveal who survived'};
+},
+raw(){$('w-raw').textContent=RAW.split('\n').slice(0,4).join('\n')},
+table(){
+  const cols=['PassengerId','Survived','Pclass','Name','Sex','Age','SibSp','Parch','Fare','Cabin','Embarked'];
+  $('w-table').innerHTML=`<table><thead><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${D.slice(0,5).map((r,i)=>`<tr><td>${i}</td>${cols.map(c=>`<td>${r[c]===''?'NaN':esc(c=='Name'?r[c].slice(0,22)+'…':r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('w-shape').textContent=`(${D.length}, 12)`;
+},
+rate(){$('w-rate').textContent=(mean(D.map(r=>+r.Survived))).toFixed(3)},
+groups(){
+  const by={Sex:'Sex',Pclass:'Ticket class',Embarked:'Port boarded',AgeBand:'Age group'};
+  const names={Pclass:{1:'1st class',2:'2nd class',3:'3rd class'},Embarked:{S:'Southampton',C:'Cherbourg',Q:'Queenstown'}};
+  const key=(r,c)=>c=='AgeBand'?(r.Age===''?'unknown':+r.Age<16?'child (<16)':+r.Age<60?'adult':'60+'):r[c];
+  const show=c=>{
+    const g={};D.forEach(r=>{const v=key(r,c);if(v==='')return;(g[v]=g[v]||[]).push(+r.Survived)});
+    $('w-grp').innerHTML=Object.keys(g).sort().map(v=>{const m=mean(g[v]);return `<div class="hb"><span>${esc(names[c]?.[v]||v)}</span><div class="t"><i style="width:${m*100}%"></i></div><b>${pct(m)}</b></div>`}).join('')+`<p class="kicker">Survival rate in each group. Overall: 38.4%.</p>`;
+    $('w-grpbtn').querySelectorAll('button').forEach(b=>b.classList.toggle('ghost',b.dataset.c!=c));
+  };
+  $('w-grpbtn').innerHTML=Object.entries(by).map(([c,n])=>`<button class="btn ghost" data-c="${c}">${n}</button>`).join('');
+  $('w-grpbtn').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.c)};
+  show('Sex');
+},
+missing(){
+  const cols=['PassengerId','Survived','Pclass','Name','Sex','Age','SibSp','Parch','Ticket','Fare','Cabin','Embarked'];
+  $('w-miss').innerHTML=cols.map(c=>{const n=D.filter(r=>r[c]==='').length;return n?`<div class="hb"><span>${c}</span><div class="t"><i class="m" style="width:${n/D.length*100}%"></i></div><b>${n}</b></div>`:''}).join('')+`<p class="kicker">Only columns with gaps are shown. Every other column has 0 missing.</p>`;
+},
+median(){$('w-med').textContent=prep().ageMed},
+hand(){
+  const el=$('w-hand');const v={b:0,s:0,c:0};
+  el.innerHTML=`<div class="ctl"><label for="hs">w_sex</label><input type="range" id="hs" min="-4" max="4" step="0.1" value="0"><b id="hsv">0</b></div>
+  <div class="ctl"><label for="hc">w_class</label><input type="range" id="hc" min="-3" max="3" step="0.1" value="0"><b id="hcv">0</b></div>
+  <div class="ctl"><label for="hb">bias</label><input type="range" id="hb" min="-4" max="4" step="0.1" value="0"><b id="hbv">0</b></div>
+  <div class="stats"><div><span>Your accuracy</span><b id="hacc"></b></div><div><span>Baseline to beat</span><b>61.6%</b></div></div><p class="kicker">Sex is 1 for female, 0 for male. Pclass is 1, 2 or 3.</p><p class="fb" id="hfb"></p>`;
+  const upd=()=>{v.s=+$('hs').value;v.c=+$('hc').value;v.b=+$('hb').value;['hs','hc','hb'].forEach(i=>$(i+'v').textContent=$(i).value);
+    const acc=mean(D.map(r=>((v.b+v.s*(r.Sex=='female')+v.c*(+r.Pclass))>0?1:0)==+r.Survived));
+    $('hacc').textContent=pct(acc);$('hfb').className='fb '+(acc>.616?'good':'');$('hfb').textContent=acc>=.78?'Excellent, you found a strong rule by hand.':acc>.616?'You are beating the baseline. Can you push past 78%?':'Try a positive weight for sex.'};
+  el.oninput=upd;upd();
+},
+sig(){
+  const el=$('w-sig');
+  el.innerHTML=`<svg id="sv" height="180" role="img" aria-label="Sigmoid curve"></svg><div class="ctl"><label for="sz">z</label><input type="range" id="sz" min="-6" max="6" step="0.1" value="1.5"><b id="szv"></b></div><p>sigmoid(z) = <strong id="sp"></strong></p>`;
+  const sv=$('sv');
+  const draw=()=>{const w=sv.clientWidth||600,h=180,z=+$('sz').value,X=t=>(t+6)/12*w,Y=p=>h-10-(h-20)*p;
+    let d='';for(let t=-6;t<=6.01;t+=.1)d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(sig(t)).toFixed(1);
+    const ink=getComputedStyle(document.body).color;
+    sv.innerHTML=`<line x1="0" x2="${w}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="currentColor" opacity=".2" stroke-dasharray="4 4"/><line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${h}" stroke="currentColor" opacity=".2"/><text x="4" y="${Y(1)+4}" font-size="13" fill="${ink}">1</text><text x="4" y="${Y(0)}" font-size="13" fill="${ink}">0</text><path d="${d}" fill="none" stroke="#ff6f59" stroke-width="3"/><circle cx="${X(z)}" cy="${Y(sig(z))}" r="7" fill="#00463c" stroke="#fff" stroke-width="2"/>`;
+    $('szv').textContent=z.toFixed(1);$('sp').textContent=sig(z).toFixed(3)};
+  $('sz').oninput=draw;observe(sv,draw);
+},
+train(){
+  prep();const el=$('w-train');let timer=null;
+  el.innerHTML=`<div class="row"><button class="btn" id="tgo">Train</button><button class="btn ghost" id="treset">Reset</button></div><svg id="tl" height="160" role="img" aria-label="Loss over training"></svg><div class="stats"><div><span>Epoch</span><b id="tep"></b></div><div><span>Training loss</span><b id="tlo"></b></div><div><span>Training accuracy</span><b id="tac"></b></div></div><div id="tw"></div>`;
+  const tl=$('tl');
+  const draw=()=>{const w=tl.clientWidth||600,h=160,ls=M.losses,mx=.7,mn=.4,ink=getComputedStyle(document.body).color;
+    const d=ls.map((l,i)=>(i?'L':'M')+(i/300*w).toFixed(1)+','+(h-16-(h-30)*(Math.min(mx,l)-mn)/(mx-mn)).toFixed(1)).join('');
+    tl.innerHTML=`<text x="4" y="14" font-size="13" fill="${ink}">loss</text><text x="${w-4}" y="${h-2}" font-size="13" fill="${ink}" text-anchor="end">epoch 300</text><path d="${d}" fill="none" stroke="#ff6f59" stroke-width="3"/>`;
+    $('tep').textContent=M.epochs;$('tlo').textContent=ls.length?ls.at(-1).toFixed(3):'0.693';$('tac').textContent=pct(evalOn(M.trainIdx).acc);
+    const mxw=Math.max(1,...M.w.map(Math.abs));
+    $('tw').innerHTML=`<h3>Learned weights</h3>`+FEATS.map((f,k)=>`<div class="hb"><span>${f}</span><div class="t"><i class="${M.w[k]<0?'m':''}" style="width:${Math.abs(M.w[k])/mxw*100}%"></i></div><b>${M.w[k].toFixed(2)}</b></div>`).join('')+`<p class="kicker">Green pushes towards survival, coral pushes against. Being female pushes up strongly; a higher class number (3rd class) pushes down.</p>`};
+  const run=()=>{if(M.epochs>=300){clearInterval(timer);timer=null;$('tgo').textContent='Trained';return}for(let i=0;i<5;i++)step(.5);draw()};
+  $('tgo').onclick=()=>{if(timer||M.epochs>=300)return;$('tgo').textContent='Training…';
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){trainAll();run()}else timer=window.__tt=setInterval(run,30)};
+  $('treset').onclick=()=>{clearInterval(timer);timer=null;M.w=FEATS.map(()=>0);M.b=0;M.losses=[];M.epochs=0;$('tgo').textContent='Train';draw()};
+  if(M.epochs>=300)$('tgo').textContent='Trained';
+  observe(tl,draw);
+},
+eval(){
+  trainAll();const te=evalOn(M.testIdx),tr=evalOn(M.trainIdx);const base=mean(M.testIdx.map(i=>1-M.y[i]));
+  $('w-eval').innerHTML=`<p>We run the trained model on the ${M.testIdx.length} test passengers it never saw during training.</p>
+  <div class="stats"><div><span>Test accuracy</span><b class="big">${pct(te.acc)}</b></div><div><span>Baseline on the same passengers</span><b>${pct(base)}</b></div><div><span>Training accuracy</span><b>${pct(tr.acc)}</b></div></div>
+  <p>Training and test accuracy are close, which means the model learned a general pattern rather than memorising passengers.</p>
+  <h3>Where it goes wrong</h3><p>A <strong>confusion matrix</strong> splits the test predictions into four boxes:</p>
+  <div class="cm"><div class="h"></div><div class="h">Predicted died</div><div class="h">Predicted survived</div>
+  <div class="h">Actually died</div><div class="ok"><b>${te.tn}</b>correct</div><div class="no"><b>${te.fp}</b>false alarm</div>
+  <div class="h">Actually survived</div><div class="no"><b>${te.fn}</b>missed</div><div class="ok"><b>${te.tp}</b>correct</div></div>`+
+  (M.epochs<300?'':'')+`<div class="ex"><h3>Which kind of mistake does this model make more often?</h3><div class="choices" id="cmq"><button class="choice" data-v="fn">Missing survivors (predicting died when they lived)</button><button class="choice" data-v="fp">False alarms (predicting survived when they died)</button></div><div class="fb" id="cmf"></div></div>`;
+  const right=te.fn>=te.fp?'fn':'fp';
+  $('cmq').onclick=e=>{const b=e.target.closest('.choice');if(!b)return;b.classList.add(b.dataset.v==right?'right':'wrong');$('cmf').className='fb '+(b.dataset.v==right?'good':'bad');$('cmf').textContent=b.dataset.v==right?'Right. Read it off the coral boxes: the bigger one is the more common mistake. The model leans on sex and class, so survivors who break that pattern (for example third-class men who lived) are the hardest to catch.':'Look again at the two coral boxes and compare their numbers.'};
+},
+play(){
+  trainAll();const el=$('w-play');
+  el.innerHTML=`<div class="ctl"><label for="pc">Ticket class</label><select id="pc"><option value="1">1st class</option><option value="2">2nd class</option><option value="3" selected>3rd class</option></select><span></span></div>
+  <div class="ctl"><label for="ps">Sex</label><select id="ps"><option value="1">female</option><option value="0">male</option></select><span></span></div>
+  <div class="ctl"><label for="pa">Age</label><input type="range" id="pa" min="1" max="80" value="28"><b id="pav"></b></div>
+  <div class="ctl"><label for="pf">Family aboard</label><input type="range" id="pf" min="0" max="6" value="0"><b id="pfv"></b></div>
+  <div class="stats"><div><span>Chance of survival</span><b class="big" id="pp"></b></div></div><div class="hb"><span>0%</span><div class="t"><i id="pbar"></i></div><b>100%</b></div>`;
+  const fare={1:84,2:20.7,3:13.7}; // typical fare per class (rounded class means from the data)
+  const upd=()=>{const c=+$('pc').value,f=+$('pf').value;$('pav').textContent=$('pa').value;$('pfv').textContent=f;
+    const raw=[c,+$('ps').value,+$('pa').value,f,0,Math.log1p(fare[c])];
+    const p=prob(raw.map((v,k)=>(v-M.mu[k])/M.sd[k]),M.w,M.b);$('pp').textContent=pct(p);$('pbar').style.width=p*100+'%'};
+  el.oninput=upd;upd();
+},
+};
+
+// ---------- boot ----------
+fetch('titanic.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{RAW=t.replace(/\r/g,'');D=parseCSV(RAW);if(!(S.i<STEPS.length))S.i=0;render()})
+.catch(()=>{main.innerHTML='<h2>Could not load the passenger data</h2><p>Reload the page to try again.</p>'});
+}
+</script>
+</body>
+</html>
